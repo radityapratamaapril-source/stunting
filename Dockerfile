@@ -20,7 +20,7 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 
 COPY . .
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist \
+    && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --ignore-platform-req=ext-gd \
     && chown -R www-data:www-data /app/storage /app/bootstrap/cache \
     && chmod -R 775 /app/storage /app/bootstrap/cache
 
