@@ -10,7 +10,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libicu-dev \
     libpng-dev \
     libjpeg-dev \
-    && docker-php-ext-configure gd --with-jpeg \
+    libwebp-dev \
+    libfreetype6-dev \
+    && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
     && docker-php-ext-install pdo_pgsql pdo_mysql zip intl bcmath gd \
     && rm -rf /var/lib/apt/lists/*
 
