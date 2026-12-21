@@ -192,59 +192,58 @@ class StuntingController extends Controller
         }
     }
     
-   public function show(Request $request, $slug)
-    {
-        // Ambil tahun aktif dari request (default 2026)
-        $tahunAktif = $request->input('tahun', 2026);
-        // Ambil filter bulan dari request (jika ada)
-        $bulanFilter = $request->input('bulan');
+  public function show(Request $request, $slug)
+{
+    // Ambil tahun aktif dari request (default 2026)
+    $tahunAktif = $request->input('tahun', 2026);
+    // Ambil filter bulan dari request (jika ada)
+    $bulanFilter = $request->input('bulan');
 
-        $rekap = $this->getRekapDataTotal($request);
-        $wilayahList = $rekap['rows'] ?? [];
-        $wilayahAktif = collect($wilayahList)->firstWhere('slug', $slug);
+    $rekap = $this->getRekapDataTotal($request);
+    $wilayahList = $rekap['rows'] ?? [];
+    $wilayahAktif = collect($wilayahList)->firstWhere('slug', $slug);
 
-        if (!$wilayahAktif) {
-            abort(404);
-        }
-
-        $labelsBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-        $daftarPilihanBulan = $labelsBulan;
-        $nilaiBulanan = $wilayahAktif['data'] ?? array_fill(0, 12, 0);
-
-        $rekapTabel = [];
-        for ($i = 0; $i < 12; $i++) {
-            $rekapTabel[] = [
-                'index' => $i,
-                'bulan' => $labelsBulan[$i],
-                'jumlah' => $nilaiBulanan[$i] ?? 0
-            ];
-        }
-
-        // Query utama dengan filter wilayah, tahun, dan bulan yang spesifik
-        $queryAnak = DB::table('stunting_anak')
-            ->where('slug', $slug)
-            ->whereYear('created_at', $tahunAktif); // Pastikan memfilter berdasarkan tahun aktif
-
-        if (!empty($bulanFilter)) {
-            // Filter ketat berdasarkan bulan yang dipilih
-            $queryAnak->where('bulan', 'LIKE', '%' . $bulanFilter . '%');
-        }
-
-        $daftarAnak = $queryAnak->get();
-
-        return view('wilayah', compact(
-            'wilayahAktif', 
-            'wilayahList', 
-            'tahunAktif', 
-            'bulanFilter', 
-            'daftarAnak',
-            'labelsBulan',
-            'nilaiBulanan',
-            'rekapTabel',
-            'daftarPilihanBulan'
-        ));
+    if (!$wilayahAktif) {
+        abort(404);
     }
 
+    $labelsBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    $daftarPilihanBulan = $labelsBulan;
+    $nilaiBulanan = $wilayahAktif['data'] ?? array_fill(0, 12, 0);
+
+    $rekapTabel = [];
+    for ($i = 0; $i < 12; $i++) {
+        $rekapTabel[] = [
+            'index' => $i,
+            'bulan' => $labelsBulan[$i],
+            'jumlah' => $nilaiBulanan[$i] ?? 0
+        ];
+    }
+
+    // Query utama dengan filter wilayah, tahun, dan bulan yang spesifik
+    $queryAnak = DB::table('stunting_anak')
+        ->where('slug', $slug)
+        ->whereYear('created_at', $tahunAktif);
+
+    if (!empty($bulanFilter)) {
+        // Filter ketat berdasarkan bulan yang dipilih
+        $queryAnak->where('bulan', 'LIKE', '%' . $bulanFilter . '%');
+    }
+
+    $daftarAnak = $queryAnak->get();
+
+    return view('wilayah', compact(
+        'wilayahAktif',
+        'wilayahList',
+        'tahunAktif',
+        'bulanFilter',
+        'daftarAnak',
+        'labelsBulan',
+        'nilaiBulanan',
+        'rekapTabel',
+        'daftarPilihanBulan'
+    ));
+}
     public function storeBulan(Request $request, $slug)
     {
         $request->validate([

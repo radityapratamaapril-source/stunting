@@ -24,6 +24,7 @@ Route::put('/penkes/{id}', [StuntingController::class, 'updatePenkes'])->name('p
 Route::delete('/penkes/{id}', [StuntingController::class, 'destroyPenkes'])->name('penkes.destroy');
 
 
+
 // ==========================================
 // 3. WILAYAH & DETAIL ANAK STUNTING
 // ==========================================
