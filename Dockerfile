@@ -1,6 +1,5 @@
-FROM php:8.4-cli
-
-ENV COMPOSER_ALLOW_SUPERUSER=1
+FROM php:8.4-cli AS app
+WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -17,15 +16,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+ENV COMPOSER_ALLOW_SUPERUSER=1
 
-WORKDIR /app
 COPY . .
-
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist \
     && chown -R www-data:www-data /app/storage /app/bootstrap/cache \
     && chmod -R 775 /app/storage /app/bootstrap/cache
 
-EXPOSE 8000
+FROM node:24-slim AS assets
+WORKDIR /app
+COPY --from=app /app ./
+RUN --mount=type=secret,id=appenv,target=/run/secrets/appenv sh -c 'set -a; . /run/secrets/appenv; set +a; if [ -f package.json ]; then if [ -f package-lock.json ]; then npm ci; else npm install; fi && npm run build; fi; mkdir -p public/build'
 
-CMD ["sh", "-c", "php artisan config:cache && php artisan route:cache && php artisan view:cache && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000"]
+FROM app
+COPY --from=assets /app/public/build ./public/build
+ENV PORT=3000 PHP_CLI_SERVER_WORKERS=4 LOG_CHANNEL=stderr
+EXPOSE 3000
+CMD ["sh", "-c", "php artisan config:cache && php artisan route:cache && php artisan view:cache && exec php artisan serve --host=0.0.0.0 --port=$PORT"]
